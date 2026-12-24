@@ -12,7 +12,15 @@ DocuMind is a team-built knowledge assistant. Users upload PDF, DOCX, or TXT doc
 
 The monorepo is organized around `backend/`, `frontend/`, and `rag-service/`. Each feature branch starts from `main` and returns through a reviewed pull request after checks pass.
 
-The backend and MySQL foundation is the first implementation phase. Setup commands will be added when that foundation lands.
+### Run the backend foundation
+
+1. Copy `.env.example` to `.env` and set distinct local passwords for the application and MySQL root accounts.
+2. With Docker running, start the backend and database with `docker compose up --build -d`.
+3. Run `docker compose logs -f backend` and wait for `Started DocuMindApplication`. The backend listens on `http://127.0.0.1:8080` unless you change `BACKEND_PORT`. The root URL returns HTTP 404 until application routes are added.
+
+Use `docker compose down` to stop the services and retain the MySQL data volume. Flyway manages the database schema. Future migrations go in `backend/src/main/resources/db/migration/`.
+
+With Java 17 and Maven installed, run `mvn -B -ntp -f backend/pom.xml verify` to verify the backend build. Backend CI also starts the Compose stack and checks that Spring Boot responds and Flyway creates its schema history in MySQL.
 
 ## Team
 

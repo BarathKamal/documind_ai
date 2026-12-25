@@ -39,21 +39,22 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Verify Maven build
         run: mvn -B -ntp -f backend/pom.xml verify
-      - name: Verify persistence against MySQL
+      - name: Verify persistence and authentication against MySQL
         env:
           SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/documind_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
           SPRING_DATASOURCE_USERNAME: documind_test
           SPRING_DATASOURCE_PASSWORD: ci-test-password
-        run: mvn -B -ntp -f backend/pom.xml -Dtest=PersistenceIT test
+        run: mvn -B -ntp -f backend/pom.xml -Dtest=PersistenceIT,AuthenticationIT test
       - name: Start backend and MySQL
         run: |
           cp .env.example .env
+          sed -i "s|^JWT_SECRET=$|JWT_SECRET=$(openssl rand -base64 32)|" .env
           docker compose config --quiet
           docker compose up -d --build --wait --wait-timeout 180
       - name: Check HTTP and database startup
         run: |
           for attempt in {1..30}; do
-            if status=$(curl --silent --connect-timeout 2 --max-time 5 --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/) && [ "$status" = 404 ]; then
+            if status=$(curl --silent --connect-timeout 2 --max-time 5 --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/api/documents) && [ "$status" = 401 ]; then
               break
             fi
             if [ "$attempt" = 30 ]; then

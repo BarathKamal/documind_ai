@@ -14,9 +14,10 @@ The monorepo is organized around `backend/`, `frontend/`, and `rag-service/`. Ea
 
 ### Run the backend foundation
 
-1. Copy `.env.example` to `.env` and set distinct local passwords for the application and MySQL root accounts.
+1. Copy `.env.example` to `.env`, set distinct local passwords for the application and MySQL root accounts, and set `JWT_SECRET` to a randomly generated Base64-encoded key of at least 32 bytes.
+   Generate one with `openssl rand -base64 32` or in PowerShell with `$key = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key); [Convert]::ToBase64String($key)`. Keep the generated value local.
 2. With Docker running, start the backend and database with `docker compose up --build -d`.
-3. Run `docker compose logs -f backend` and wait for `Started DocuMindApplication`. The backend listens on `http://127.0.0.1:8080` unless you change `BACKEND_PORT`. The root URL returns HTTP 404 until application routes are added.
+3. Run `docker compose logs -f backend` and wait for `Started DocuMindApplication`. The backend listens on `http://127.0.0.1:8080` unless you change `BACKEND_PORT`. Registration and login are public; protected requests require a bearer token.
 
 Use `docker compose down` to stop the services and retain the MySQL data volume. Flyway manages the database schema. Future migrations go in `backend/src/main/resources/db/migration/`.
 

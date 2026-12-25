@@ -14,9 +14,24 @@ jobs:
     name: Build and MySQL smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: documind_test
+          MYSQL_USER: documind_test
+          MYSQL_PASSWORD: ci-test-password
+          MYSQL_ROOT_PASSWORD: ci-test-root-password
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="MYSQL_PWD=ci-test-password mysql --protocol=TCP -h 127.0.0.1 -u documind_test documind_test -e 'SELECT 1'"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=24
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -24,6 +39,12 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Verify Maven build
         run: mvn -B -ntp -f backend/pom.xml verify
+      - name: Verify persistence against MySQL
+        env:
+          SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/documind_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+          SPRING_DATASOURCE_USERNAME: documind_test
+          SPRING_DATASOURCE_PASSWORD: ci-test-password
+        run: mvn -B -ntp -f backend/pom.xml -Dtest=PersistenceIT test
       - name: Start backend and MySQL
         run: |
           cp .env.example .env

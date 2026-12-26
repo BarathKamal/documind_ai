@@ -29,8 +29,38 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set a Base64-encoded 32-byte or longer JWT_SECRET in .env}
       JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
+      DOCUMIND_RAG_BASE_URL: http://rag-service:8000
+      DOCUMIND_RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:?Set RAG_SERVICE_TOKEN in .env}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
 
+  chroma:
+    image: chromadb/chroma:1.0.20
+    environment:
+      IS_PERSISTENT: "TRUE"
+      PERSIST_DIRECTORY: /chroma/chroma
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma-data:/chroma/chroma
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8000'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  rag-service:
+    build: ./rag-service
+    depends_on:
+      chroma:
+        condition: service_healthy
+    environment:
+      DOCUMIND_RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:?Set RAG_SERVICE_TOKEN in .env}
+      DOCUMIND_CHROMA_HOST: chroma
+      DOCUMIND_CHROMA_PORT: 8000
+    ports:
+      - "127.0.0.1:${RAG_SERVICE_PORT:-8000}:8000"
+
 volumes:
   mysql-data:
+  chroma-data:

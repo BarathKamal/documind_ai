@@ -12,17 +12,18 @@ DocuMind is a team-built knowledge assistant. Users upload PDF, DOCX, or TXT doc
 
 The monorepo is organized around `backend/`, `frontend/`, and `rag-service/`. Each feature branch starts from `main` and returns through a reviewed pull request after checks pass.
 
-### Run the backend foundation
+### Run the local stack
 
-1. Copy `.env.example` to `.env`, set distinct local passwords for the application and MySQL root accounts, and set `JWT_SECRET` to a randomly generated Base64-encoded key of at least 32 bytes.
-   Generate one with `openssl rand -base64 32` or in PowerShell with `$key = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key); [Convert]::ToBase64String($key)`. Keep the generated value local.
-2. With Docker running, start the backend and database with `docker compose up --build -d`.
-3. Run `docker compose logs -f backend` and wait for `Started DocuMindApplication`. The backend listens on `http://127.0.0.1:8080` unless you change `BACKEND_PORT`. Registration and login are public; protected requests require a bearer token.
+1. Copy `.env.example` to `.env`. Set distinct local passwords for the application and MySQL root accounts, replace `RAG_SERVICE_TOKEN` with a long random value, and set `JWT_SECRET` to a randomly generated Base64-encoded key of at least 32 bytes. Generate a JWT key with `openssl rand -base64 32` or in PowerShell with `$key = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key); [Convert]::ToBase64String($key)`. Keep generated values local.
+2. With Docker running, start the backend, MySQL, RAG service, and ChromaDB with `docker compose up --build -d`.
+3. Check startup with `docker compose ps` and view logs using `docker compose logs -f backend rag-service chroma`. The backend listens on `http://127.0.0.1:8080`; the RAG service listens on `http://127.0.0.1:8000` by default. Change `BACKEND_PORT` or `RAG_SERVICE_PORT` in `.env` to select different local ports. Registration and login are public; protected backend requests require a bearer token.
 
-Use `docker compose down` to stop the services and retain the MySQL data volume. Flyway manages the database schema. Future migrations go in `backend/src/main/resources/db/migration/`.
+The RAG service is a Python 3.11 FastAPI application built from `rag-service/`. Its dependencies are pinned in `rag-service/requirements.txt`. Compose connects it to ChromaDB at `chroma:8000` and provides the shared internal token through `RAG_SERVICE_TOKEN`. ChromaDB is not published to the host; its data persists in the `chroma-data` volume. The service foundation is in place, while query, ingestion, and health routes will be added in their implementation tasks.
 
-With Java 17 and Maven installed, run `mvn -B -ntp -f backend/pom.xml verify` to verify the backend build. Backend CI also starts the Compose stack and checks that Spring Boot responds and Flyway creates its schema history in MySQL.
+Use `docker compose down` to stop the services while retaining the MySQL and ChromaDB named volumes. Flyway manages the database schema. Future migrations go in `backend/src/main/resources/db/migration/`.
+
+With Java 17 and Maven installed, run `mvn -B -ntp -f backend/pom.xml verify` to verify the backend build. Backend CI also starts the backend and database and checks that Spring Boot responds and Flyway creates its schema history in MySQL.
 
 ## Team
 
-Mailaram Abhinav and Bharat Kamal
+Mailaram Abhinav and Barath Kamal

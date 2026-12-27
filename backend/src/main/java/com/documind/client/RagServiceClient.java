@@ -10,6 +10,7 @@ import com.documind.dto.response.RagHealthResponse;
 import com.documind.dto.response.RagQueryResponse;
 import com.documind.exception.RagServiceException;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -21,11 +22,15 @@ import java.util.concurrent.TimeoutException;
 @Component
 public class RagServiceClient {
     private final RestClient client;
+    private final RestClient healthClient;
     private final RagServiceProperties properties;
 
     // Builds a client facade from the shared HTTP client and validated service settings.
-    public RagServiceClient(RestClient ragRestClient, RagServiceProperties properties) {
+    public RagServiceClient(RestClient ragRestClient,
+                            @Qualifier("ragHealthRestClient") RestClient healthClient,
+                            RagServiceProperties properties) {
         this.client = ragRestClient;
+        this.healthClient = healthClient;
         this.properties = properties;
     }
 
@@ -49,7 +54,7 @@ public class RagServiceClient {
     // Checks RAG readiness using the internal service token and short health timeout.
     public RagHealthResponse health() {
         try {
-            RagHealthResponse response = client.get().uri("/health")
+            RagHealthResponse response = healthClient.get().uri("/health")
                     .header("X-Service-Token", properties.serviceToken())
                     .retrieve().body(RagHealthResponse.class);
             if (response == null || response.status() == null) {

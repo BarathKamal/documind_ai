@@ -44,13 +44,14 @@ class ChatServiceTest {
     @Mock private ChatMessageRepository messages;
     @Mock private SourceCitationRepository citations;
     @Mock private RagServiceClient rag;
+    @Mock private ChatRateLimiter rateLimiter;
 
     private ChatService service;
 
     // Creates the service with mocked persistence and RAG collaborators for isolated behavior checks.
     @BeforeEach
     void setUp() {
-        service = new ChatService(users, documents, conversations, messages, citations, rag);
+        service = new ChatService(users, documents, conversations, messages, citations, rag, rateLimiter);
     }
 
     // Uses only the authenticated owner and persists the completed answer pair.

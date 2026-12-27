@@ -55,6 +55,15 @@ public class ChatExceptionHandler {
         return respond(HttpStatus.SERVICE_UNAVAILABLE, "RAG_UNAVAILABLE", "The answer service is unavailable.", null);
     }
 
+    // Returns a structured rate-limit response with the required retry delay header.
+    @ExceptionHandler(RateLimitException.class)
+    ResponseEntity<ErrorResponse> rateLimited(RateLimitException exception) {
+        ErrorResponse error = ErrorResponse.create("RATE_LIMIT_EXCEEDED", "Too many chat requests. Please retry later.");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", Long.toString(exception.getRetryAfterSeconds()))
+                .header("X-Request-Id", error.requestId()).body(error);
+    }
+
     // Logs only request correlation and exception type for unexpected failures.
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> unexpected(Exception exception) {

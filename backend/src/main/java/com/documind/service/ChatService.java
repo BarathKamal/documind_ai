@@ -41,21 +41,25 @@ public class ChatService {
     private final ChatMessageRepository messages;
     private final SourceCitationRepository citations;
     private final RagServiceClient rag;
+    private final ChatRateLimiter rateLimiter;
 
     // Wires owner-scoped persistence repositories and the internal RAG client.
     public ChatService(UserRepository users, DocumentRepository documents, ConversationRepository conversations,
-                       ChatMessageRepository messages, SourceCitationRepository citations, RagServiceClient rag) {
+                       ChatMessageRepository messages, SourceCitationRepository citations, RagServiceClient rag,
+                       ChatRateLimiter rateLimiter) {
         this.users = users;
         this.documents = documents;
         this.conversations = conversations;
         this.messages = messages;
         this.citations = citations;
         this.rag = rag;
+        this.rateLimiter = rateLimiter;
     }
 
     // Validates ownership, sends trusted scope to RAG, and saves the completed exchange atomically.
     @Transactional
     public ChatResponse ask(long userId, ChatRequest request) {
+        rateLimiter.check(userId);
         User user = users.findById(userId).orElseThrow(() -> new ChatResourceException(Kind.NOT_FOUND));
         List<Long> allowed = documents.findReadyDocumentIdsByUserId(userId);
         if (request.documentId() != null) {

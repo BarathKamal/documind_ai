@@ -36,7 +36,7 @@ class RagServiceClientTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://rag.test:8000");
         server = MockRestServiceServer.bindTo(builder).build();
-        client = new RagServiceClient(builder.build(), new RagServiceProperties(
+        client = new RagServiceClient(builder.build(), builder.build(), new RagServiceProperties(
                 "http://rag.test:8000", "internal-test-token", Duration.ofSeconds(1),
                 Duration.ofSeconds(30), Duration.ofSeconds(2)));
     }

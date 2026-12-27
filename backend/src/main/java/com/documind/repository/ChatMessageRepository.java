@@ -13,4 +13,8 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
     // Retrieves messages in deterministic timestamp and identifier order for an owned conversation.
     Page<ChatMessage> findAllByConversation_IdAndConversation_User_IdOrderByCreatedAtAscIdAsc(
             Long conversationId, Long userId, Pageable pageable);
+
+    // Loads the newest bounded history context for an owned conversation.
+    java.util.List<ChatMessage> findTop10ByConversation_IdAndConversation_User_IdOrderByCreatedAtDescIdDesc(
+            Long conversationId, Long userId);
 }

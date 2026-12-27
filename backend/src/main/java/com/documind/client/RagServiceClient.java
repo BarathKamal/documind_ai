@@ -5,9 +5,9 @@
 package com.documind.client;
 
 import com.documind.config.RagServiceProperties;
-import com.documind.dto.rag.RagHealthResponse;
-import com.documind.dto.rag.RagQueryRequest;
-import com.documind.dto.rag.RagQueryResponse;
+import com.documind.dto.request.RagQueryRequest;
+import com.documind.dto.response.RagHealthResponse;
+import com.documind.dto.response.RagQueryResponse;
 import com.documind.exception.RagServiceException;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;

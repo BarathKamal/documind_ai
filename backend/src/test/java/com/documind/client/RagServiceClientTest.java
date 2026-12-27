@@ -5,7 +5,7 @@
 package com.documind.client;
 
 import com.documind.config.RagServiceProperties;
-import com.documind.dto.rag.RagQueryRequest;
+import com.documind.dto.request.RagQueryRequest;
 import com.documind.exception.RagServiceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

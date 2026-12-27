@@ -1,7 +1,7 @@
 /*
  * Models the structured answer and evidence returned by the internal RAG query API.
  */
-package com.documind.dto.rag;
+package com.documind.dto.response;
 
 import java.util.List;
 

@@ -5,6 +5,7 @@ package com.documind.service;
 
 import com.documind.config.ChatRateLimitProperties;
 import com.documind.exception.RateLimitException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -18,6 +19,7 @@ public class ChatRateLimiter {
     private final ConcurrentHashMap<Long, Window> windows = new ConcurrentHashMap<>();
 
     // Creates a limiter using the system clock.
+    @Autowired
     public ChatRateLimiter(ChatRateLimitProperties properties) {
         this(properties, Clock.systemUTC());
     }

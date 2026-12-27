@@ -9,6 +9,7 @@ import com.documind.service.ChatService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,7 +37,7 @@ public class ChatController {
     // Returns an owned conversation list or one conversation's paginated messages.
     @GetMapping("/history")
     public Object history(@AuthenticationPrincipal AuthenticatedUser user,
-                          @RequestParam(required = false) Long conversationId,
+                          @RequestParam(required = false) @Positive Long conversationId,
                           @RequestParam(defaultValue = "0") @Min(0) int page,
                           @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return chat.history(user.id(), conversationId, page, size);

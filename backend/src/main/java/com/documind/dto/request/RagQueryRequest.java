@@ -1,7 +1,7 @@
 /*
  * Defines the trusted request sent from Spring Boot to the internal RAG query API.
  */
-package com.documind.dto.rag;
+package com.documind.dto.request;
 
 import java.util.List;
 

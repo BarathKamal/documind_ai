@@ -31,6 +31,9 @@ services:
       JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
       DOCUMIND_RAG_BASE_URL: http://rag-service:8000
       DOCUMIND_RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:?Set RAG_SERVICE_TOKEN in .env}
+      DOCUMIND_STORAGE_DIRECTORY: /app/data/documents
+    volumes:
+      - document-files:/app/data/documents
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
 
@@ -64,3 +67,4 @@ services:
 volumes:
   mysql-data:
   chroma-data:
+  document-files:

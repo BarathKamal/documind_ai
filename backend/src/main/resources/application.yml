@@ -1,6 +1,10 @@
 spring:
   application:
     name: documind-backend
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   jpa:
     open-in-view: false
     hibernate:
@@ -13,6 +17,8 @@ spring:
     clean-disabled: true
 
 documind:
+  storage:
+    directory: ${DOCUMIND_STORAGE_DIRECTORY:./data/documents}
   security:
     jwt:
       secret: ${JWT_SECRET}

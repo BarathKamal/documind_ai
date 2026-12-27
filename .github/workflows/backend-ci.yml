@@ -39,12 +39,12 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Verify Maven build
         run: mvn -B -ntp -f backend/pom.xml verify
-      - name: Verify persistence and authentication against MySQL
+      - name: Verify persistence, authentication and document lifecycle against MySQL
         env:
           SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/documind_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
           SPRING_DATASOURCE_USERNAME: documind_test
           SPRING_DATASOURCE_PASSWORD: ci-test-password
-        run: mvn -B -ntp -f backend/pom.xml -Dtest=PersistenceIT,AuthenticationIT test
+        run: mvn -B -ntp -f backend/pom.xml -Dtest=PersistenceIT,AuthenticationIT,DocumentLifecycleIT test
       - name: Start backend and MySQL
         run: |
           cp .env.example .env
@@ -63,6 +63,7 @@ jobs:
             fi
             sleep 2
           done
+          docker compose exec -T backend test -w /app/data/documents
           docker compose exec -T mysql sh -ec '
             export MYSQL_PWD="$MYSQL_PASSWORD"
             mysql --protocol=TCP -h 127.0.0.1 -u "$MYSQL_USER" "$MYSQL_DATABASE" \

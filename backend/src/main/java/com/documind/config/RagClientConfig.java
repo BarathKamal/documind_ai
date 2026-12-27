@@ -10,7 +10,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration
-@EnableConfigurationProperties(RagServiceProperties.class)
+@EnableConfigurationProperties({RagServiceProperties.class, ChatRateLimitProperties.class})
 public class RagClientConfig {
     // Builds the shared RAG HTTP client with a configurable connection timeout.
     @Bean

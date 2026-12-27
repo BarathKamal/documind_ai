@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
+import com.documind.enums.MessageRole;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -56,6 +57,9 @@ public class SourceCitation {
     public SourceCitation(ChatMessage message, Document document, String documentName,
                           Integer page, String chunkId, Double score) {
         this.message = Objects.requireNonNull(message, "message");
+        if (message.getRole() != MessageRole.ASSISTANT) {
+            throw new IllegalArgumentException("Citations can only be attached to assistant messages.");
+        }
         this.document = document;
         this.documentName = Objects.requireNonNull(documentName, "documentName");
         this.chunkId = Objects.requireNonNull(chunkId, "chunkId");

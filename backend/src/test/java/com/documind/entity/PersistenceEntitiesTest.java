@@ -109,6 +109,10 @@ class PersistenceEntitiesTest {
         assertThat(citation.getScore()).isEqualTo(0.9);
         assertThatIllegalArgumentException().isThrownBy(
                 () -> new SourceCitation(answer, document, "policy.pdf", 0, "chunk-2", null));
+
+        ChatMessage question = new ChatMessage(conversation, MessageRole.USER, "Question", null, null, null);
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> new SourceCitation(question, document, "policy.pdf", null, "chunk-3", null));
     }
 
     // Ensures entity objects do not expose password data when serialized as JSON.

@@ -7,3 +7,11 @@
 - Keep API calls and session behavior consistent with the Spring Boot API contract.
 - Add a multiline file comment at the top of each source file and a single-line comment above each function or method describing its purpose.
 - Run `npm test` and `npm run build` before submitting frontend changes.
+
+
+## Phase 8 shared frontend interfaces
+
+- Abhinav's routes are `/login`, `/register`, `/documents` (with `/dashboard` redirecting to documents). Protected routes nest inside `ProtectedRoute` and `WorkspaceLayout`. Extend the navigation through `WorkspaceLayout`'s `navItems` and `section` props when adding available chat/history routes.
+- Use `useAuth()` for the public user profile, authentication state, and sign-out. The shared `api.js` automatically attaches the current session's bearer token and expires matching sessions after a protected 401. Public auth requests use `requiresAuth: false`.
+- Reuse `documentService.listDocuments(page, size, signal)` for server-paginated owned documents. Only READY, non-deletion-pending documents are eligible for chat selection. The dashboard uses `useDocuments()` to poll processing status, upload, delete, and synchronize pagination.
+- Bharat retains the chat/history views, Tailwind setup, Docker/Nginx frontend deployment, and frontend CI responsibilities. The current feature pages use the existing CSS base and shared tokens; no chat placeholders or internal Python credentials are exposed.

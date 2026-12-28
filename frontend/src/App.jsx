@@ -1,15 +1,33 @@
-/* Defines the minimal React application shell for frontend foundation setup. */
+/*
+ * Defines the public authentication routes and protected document workspace.
+ */
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext.jsx';
+import GuestRoute from './components/GuestRoute.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
+import WorkspaceLayout from './components/WorkspaceLayout.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import Dashboard from './pages/Dashboard.jsx';
 
+// Route each application feature through the shared session provider.
 export default function App() {
-  /* Render the setup landing screen until feature tasks add application pages. */
   return (
-    <main className="app-shell">
-      <section className="welcome-card" aria-labelledby="welcome-title">
-        <span className="brand-mark" aria-hidden="true">D</span>
-        <p className="eyebrow">Your knowledge, connected</p>
-        <h1 id="welcome-title">DocuMind</h1>
-        <p className="welcome-copy">The frontend foundation is ready for the document and chat experience.</p>
-      </section>
-    </main>
+    <AuthProvider>
+      <Routes>
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route element={<WorkspaceLayout />}>
+            <Route path="/documents" element={<Dashboard />} />
+            <Route path="/dashboard" element={<Navigate to="/documents" replace />} />
+          </Route>
+        </Route>
+        <Route path="/" element={<Navigate to="/documents" replace />} />
+        <Route path="*" element={<Navigate to="/documents" replace />} />
+      </Routes>
+    </AuthProvider>
   );
 }

@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY app ./app
 COPY exceptions ./exceptions
+COPY routers ./routers
 RUN useradd --create-home --uid 10001 appuser
 USER 10001:10001
 

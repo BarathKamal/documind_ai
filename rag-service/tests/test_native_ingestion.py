@@ -4,7 +4,10 @@ Set DOCUMIND_RUN_NATIVE_TESTS=1. This test starts a private local Chroma server
 with a temporary data directory and uses only synthetic test documents.
 """
 
+import json
 import os
+from agents.retriever_agent import RetrieverAgent
+from evaluation.evaluators import evaluate_retrieval
 from pathlib import Path
 import socket
 import subprocess
@@ -103,6 +106,15 @@ def test_real_minilm_and_http_chroma_ingestion(native_store):
     assert cache._collection.count() > 0
     assert not retriever.search("The policy requires manager approval.",
                                 RetrievalScope(user_id=102, allowed_document_ids=(25,)))
+    ingestion.ingest(IngestionMetadata(userId=101, documentId=26, filename="network.txt"), "text/plain",
+                     b"Rotate network passwords every ninety days. Computer accounts must follow this policy.")
+    cases = json.loads((Path(__file__).resolve().parents[1] / "evaluation" / "test_cases.json").read_text())
+    metrics = evaluate_retrieval(RetrieverAgent(retriever), cases)
+    assert metrics["case_count"] == 5
+    assert metrics["outcome_accuracy"] == 1
+    assert metrics["hit_rate"] == 1
+    assert metrics["mean_reciprocal_rank"] == 1
     DocumentService(native_store).delete(DocumentScope(userId=101, documentId=25))
+    DocumentService(native_store).delete(DocumentScope(userId=101, documentId=26))
     assert native_store._collection.count() == 0
     assert not retriever.search("The policy requires manager approval.", scope)

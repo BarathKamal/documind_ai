@@ -9,15 +9,12 @@ import com.documind.dto.request.RagQueryRequest;
 import com.documind.dto.response.RagHealthResponse;
 import com.documind.dto.response.RagQueryResponse;
 import com.documind.exception.RagServiceException;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
-
-import java.net.SocketTimeoutException;
-import java.util.concurrent.TimeoutException;
+import org.springframework.web.client.RestClientException;
 
 @Component
 public class RagServiceClient {
@@ -40,14 +37,16 @@ public class RagServiceClient {
             RagQueryResponse response = client.post().uri("/query")
                     .header("X-Service-Token", properties.serviceToken())
                     .body(request).retrieve().body(RagQueryResponse.class);
-            if (response == null || response.answer() == null) {
+            if (!validQueryResponse(response, request)) {
                 throw new RagServiceException(RagServiceException.Failure.INVALID_RESPONSE);
             }
             return response;
         } catch (RestClientResponseException exception) {
-            throw mapResponseFailure(exception.getStatusCode());
+            throw RagHttpErrors.fromResponse(exception.getStatusCode());
         } catch (ResourceAccessException exception) {
-            throw mapTransportFailure(exception);
+            throw RagHttpErrors.fromTransport(exception);
+        } catch (RestClientException exception) {
+            throw new RagServiceException(RagServiceException.Failure.INVALID_RESPONSE);
         }
     }
 
@@ -62,25 +61,31 @@ public class RagServiceClient {
             }
             return response;
         } catch (RestClientResponseException exception) {
-            throw mapResponseFailure(exception.getStatusCode());
+            throw RagHttpErrors.fromResponse(exception.getStatusCode());
         } catch (ResourceAccessException exception) {
-            throw mapTransportFailure(exception);
+            throw RagHttpErrors.fromTransport(exception);
+        } catch (RestClientException exception) {
+            throw new RagServiceException(RagServiceException.Failure.INVALID_RESPONSE);
         }
     }
 
-    // Maps upstream status categories without exposing response bodies or credentials.
-    private RagServiceException mapResponseFailure(HttpStatusCode status) {
-        if (status.value() == 504) return new RagServiceException(RagServiceException.Failure.TIMEOUT);
-        if (status.is4xxClientError()) return new RagServiceException(RagServiceException.Failure.REJECTED);
-        return new RagServiceException(RagServiceException.Failure.UNAVAILABLE);
-    }
-
-    // Maps network timeouts separately from other service connectivity failures.
-    private RagServiceException mapTransportFailure(ResourceAccessException exception) {
-        Throwable cause = exception.getMostSpecificCause();
-        if (cause instanceof SocketTimeoutException || cause instanceof TimeoutException) {
-            return new RagServiceException(RagServiceException.Failure.TIMEOUT);
+    // Recheck citations against the trusted request scope before public persistence.
+    private boolean validQueryResponse(RagQueryResponse response, RagQueryRequest request) {
+        if (response == null || response.answer() == null || response.answer().isBlank()) return false;
+        if (!response.grounded()) {
+            if (!response.sources().isEmpty()) return false;
+            return response.blocked() ? "prompt_injection".equals(response.reason())
+                    : "no_relevant_context".equals(response.reason()) || "output_validation_failed".equals(response.reason());
         }
-        return new RagServiceException(RagServiceException.Failure.UNAVAILABLE);
+        if (response.blocked() || response.reason() != null || response.sources().isEmpty()) return false;
+        return response.sources().stream().allMatch(source ->
+                source.documentId() != null && request.allowedDocumentIds().contains(source.documentId())
+                && (request.documentId() == null || request.documentId().equals(source.documentId()))
+                && source.document() != null && !source.document().isBlank()
+                && source.chunkId() != null
+                && source.chunkId().startsWith("u" + request.userId() + "-d" + source.documentId() + "-c")
+                && (source.page() == null || source.page() > 0)
+                && (source.score() == null || Double.isFinite(source.score())
+                    && source.score() >= 0 && source.score() <= 1));
     }
 }

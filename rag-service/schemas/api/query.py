@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from agents.state import ChatHistoryMessage
-from schemas.api.ingestion import PositiveId
+from schemas.internal.retrieval import PositiveId
 
 
 class QueryRequest(BaseModel):

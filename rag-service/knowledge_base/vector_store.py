@@ -153,6 +153,12 @@ class ChromaVectorStore:
             except Exception as error:
                 raise DependencyUnavailable() from error
 
+    def create_retrieval_cache(self, collection_name: str, policy):
+        from knowledge_base.semantic_cache import SemanticCache
+
+        return SemanticCache(self._client, collection_name, self.embedding_model,
+                             self.embedding_dimension, policy)
+
     def check_health(self) -> None:
         """Verify the private server and this collection are reachable."""
         try:

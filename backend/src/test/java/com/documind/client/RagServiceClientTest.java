@@ -111,6 +111,22 @@ class RagServiceClientTest {
         server.verify();
     }
 
+    @Test
+    void rejectsCrossScopeCitationsAndMalformedJson() {
+        server.expect(requestTo("http://rag.test:8000/query")).andRespond(withSuccess("""
+                {"answer":"Unauthorized data","sources":[{"documentId":26,"document":"private.txt","chunkId":"u101-d26-c0001"}],
+                 "grounded":true,"blocked":false}
+                """, MediaType.APPLICATION_JSON));
+        server.expect(requestTo("http://rag.test:8000/query")).andRespond(withSuccess("bad json", MediaType.APPLICATION_JSON));
+        var request = new RagQueryRequest(101, List.of(25L), 25L, "question", List.of());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            assertThatThrownBy(() -> client.query(request))
+                    .isInstanceOfSatisfying(RagServiceException.class,
+                            failure -> assertThat(failure.getFailure()).isEqualTo(RagServiceException.Failure.INVALID_RESPONSE));
+        }
+        server.verify();
+    }
+
     // Rejects an empty or malformed success body as an invalid upstream response.
     @Test
     void rejectsMissingQueryAnswer() {

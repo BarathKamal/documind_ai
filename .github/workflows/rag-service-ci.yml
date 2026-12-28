@@ -1,0 +1,99 @@
+name: RAG Service CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rag-service:
+    name: Python RAG tests and full Docker integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DOCUMIND_RAG_SERVICE_TOKEN: internal-test-token
+      RAG_SERVICE_TOKEN: internal-test-token
+      OPENAI_API_KEY: ci-only-placeholder
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      ANONYMIZED_TELEMETRY: 'False'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      RAYON_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: rag-service/requirements*.txt
+      - name: Configure isolated model and tokenizer caches
+        run: |
+          echo "HF_HOME=$RUNNER_TEMP/documind-hf-cache" >> "$GITHUB_ENV"
+          echo "TIKTOKEN_CACHE_DIR=$RUNNER_TEMP/documind-tiktoken-cache" >> "$GITHUB_ENV"
+      - name: Install the CPU runtime and test dependencies
+        working-directory: rag-service
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          python -m pip install -r requirements-ingestion-dev.txt
+          python -m pip check
+      - name: Verify all RAG APIs, guardrails, agents, native embeddings and ChromaDB
+        working-directory: rag-service
+        env:
+          DOCUMIND_RUN_NATIVE_TESTS: '1'
+        run: python -m pytest -q
+      - name: Build and start the full Docker stack
+        run: |
+          cp .env.example .env
+          sed -i "s|^JWT_SECRET=$|JWT_SECRET=$(openssl rand -base64 32)|" .env
+          cat > "$RUNNER_TEMP/rag-ci.override.yml" <<'YAML'
+          services:
+            chroma:
+              ports:
+                - "127.0.0.1:8002:8000"
+            rag-service:
+              environment:
+                HF_HUB_OFFLINE: "1"
+                TRANSFORMERS_OFFLINE: "1"
+              volumes:
+                - "${HF_HOME}:/home/appuser/.cache/huggingface:ro"
+          YAML
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/rag-ci.override.yml" config --quiet
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/rag-ci.override.yml" up -d --build --wait --wait-timeout 240
+          for attempt in {1..30}; do
+            if curl --silent --fail --max-time 120 --header "X-Service-Token: $RAG_SERVICE_TOKEN" http://127.0.0.1:8000/health >/dev/null; then
+              break
+            fi
+            if [ "$attempt" = 30 ]; then exit 1; fi
+            sleep 2
+          done
+          for attempt in {1..30}; do
+            status=$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/api/documents || true)
+            if [ "$status" = 401 ]; then break; fi
+            if [ "$attempt" = 30 ]; then exit 1; fi
+            sleep 2
+          done
+      - name: Exercise Spring Boot to FastAPI and ChromaDB through actual HTTP
+        working-directory: rag-service
+        env:
+          DOCUMIND_RUN_SPRING_INTEGRATION: '1'
+          DOCUMIND_CHROMA_HOST: 127.0.0.1
+          DOCUMIND_CHROMA_PORT: '8002'
+          DOCUMIND_RAG_BASE_URL: http://127.0.0.1:8000
+          DOCUMIND_TEST_BACKEND_URL: http://127.0.0.1:8080
+        run: python -m pytest -q tests/test_spring_fastapi_integration.py
+      - name: Collect isolated service logs on failure
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/rag-ci.override.yml" ]; then
+            docker compose -f docker-compose.yml -f "$RUNNER_TEMP/rag-ci.override.yml" logs --no-color || true
+          fi
+      - name: Stop the isolated CI stack
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/rag-ci.override.yml" ]; then
+            docker compose -f docker-compose.yml -f "$RUNNER_TEMP/rag-ci.override.yml" down --volumes || true
+          fi

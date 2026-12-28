@@ -35,7 +35,7 @@ Mount HTTP routers in `app/main.py`. Use `workflows/routing.py` for decisions in
 - Mailaram Abhinav owns document ingestion and deletion endpoints, the ingestion pipeline, embedding and vector-store operations, the Retriever Agent and its tools, input and retrieval guardrails, scoped retrieval tests, and the approved ChromaDB semantic cache planned for Phase 7.
 - Bharat Kamal owns the query and health endpoints, OpenAI LLM configuration, the Answer Agent, agent orchestration, conversation context, output and system guardrails, assigned AI evaluation and query tests, and Python/ChromaDB deployment and CI.
 - Coordinate shared configuration, dependencies, schema contracts, middleware, exception mappings, observability, token budgeting, reusable utilities and agent state before changing another feature's interfaces. Each owner implements and tests the portion needed for their assigned functionality.
-- The existing Dockerfile currently copies the `app/` directory. The RAG infrastructure owner must ensure future implemented packages are included in the service image when those features are introduced. The root Compose file remains the shared service configuration.
+- The Dockerfile installs the complete ingestion/runtime dependencies and copies all Python packages. The root Compose file remains the shared service configuration. For the Phase 5–7 completion checkpoint, Abhinav is authorized to integrate the remaining shared Python functionality, Docker packaging and RAG CI; subsequent feature ownership remains as allocated.
 
 ## Integration contracts
 

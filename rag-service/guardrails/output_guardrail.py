@@ -4,6 +4,7 @@ import re
 import unicodedata
 from collections.abc import Sequence
 
+from guardrails.system_guardrail import contains_private_value
 from schemas.internal.answer import AnswerResult
 from schemas.internal.citation import Citation
 from schemas.internal.retrieval import RetrievedChunk
@@ -20,9 +21,13 @@ _DISCLOSURE_PATTERNS = tuple(re.compile(pattern) for pattern in (
 ))
 
 
-def validate_answer_output(result: AnswerResult, evidence: Sequence[RetrievedChunk]) -> AnswerResult:
+def validate_answer_output(result: AnswerResult, evidence: Sequence[RetrievedChunk], *,
+                           max_characters: int = 4000, private_values: tuple[str, ...] = ()) -> AnswerResult:
     """Return valid grounded output or the exact safe fallback for invalid model output."""
-    if _contains_sensitive_disclosure(result.answer):
+    if (not result.answer.strip() or len(result.answer) > max_characters
+            or _contains_sensitive_disclosure(result.answer)
+            or contains_private_value(result.answer, private_values)
+            or any(contains_private_value(source.document, private_values) for source in result.sources)):
         return invalid_output()
 
     if result.blocked:
@@ -42,7 +47,7 @@ def validate_answer_output(result: AnswerResult, evidence: Sequence[RetrievedChu
             return invalid_output()
         return result
 
-    if result.reason is not None or not result.sources:
+    if result.reason is not None or not result.sources or len({source.chunk_id for source in result.sources}) != len(result.sources):
         return invalid_output()
     allowed = {item.chunk_id: Citation.from_evidence(item) for item in evidence}
     if any(source.chunk_id not in allowed or source != allowed[source.chunk_id] for source in result.sources):

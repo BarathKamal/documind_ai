@@ -13,7 +13,6 @@ import com.documind.repository.UserRepository;
 import com.documind.util.FileValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -42,13 +41,13 @@ public class DocumentService {
     private final UserRepository users;
     private final FileValidator validator;
     private final FileStorageService storage;
-    private final ObjectProvider<DocumentVectorGateway> gateway;
+    private final DocumentVectorGateway gateway;
     private final TaskExecutor executor;
     private final TransactionTemplate transactions;
     private final Set<Long> scheduled = ConcurrentHashMap.newKeySet();
 
     public DocumentService(DocumentRepository documents, UserRepository users, FileValidator validator,
-                           FileStorageService storage, ObjectProvider<DocumentVectorGateway> gateway,
+                           FileStorageService storage, DocumentVectorGateway gateway,
                            @Qualifier("documentIngestionExecutor") TaskExecutor executor,
                            PlatformTransactionManager transactionManager) {
         this.documents = documents;
@@ -105,7 +104,7 @@ public class DocumentService {
 
         // The pending marker is durable before either external deletion operation.
         try {
-            requireGateway().delete(userId, documentId);
+            gateway.delete(userId, documentId);
         } catch (RagServiceException exception) {
             throw downstreamFailure(exception);
         }
@@ -157,7 +156,7 @@ public class DocumentService {
             return;
         }
         try {
-            int count = requireGateway().ingest(target.userId(), documentId, target.filename(),
+            int count = gateway.ingest(target.userId(), documentId, target.filename(),
                     storage.load(target.storageKey()));
             if (count <= 0) {
                 markFailed(documentId, "No extractable document content was indexed.");
@@ -169,8 +168,8 @@ public class DocumentService {
         } catch (RuntimeException exception) {
             LOGGER.warn("Document ingestion failed: documentId={}, exceptionType={}",
                     documentId, exception.getClass().getSimpleName());
-            String reason = exception instanceof DocumentLifecycleException lifecycle
-                    && lifecycle.getKind() == RAG_UNAVAILABLE
+            String reason = exception instanceof RagServiceException ragFailure
+                    && ragFailure.getFailure() == RagServiceException.Failure.UNAVAILABLE
                     ? "The document indexing service is unavailable." : "Document indexing failed.";
             markFailed(documentId, reason);
         }
@@ -180,14 +179,6 @@ public class DocumentService {
         transactions.executeWithoutResult(status -> documents.findById(documentId)
                 .filter(document -> document.getStatus() == DocumentStatus.PROCESSING)
                 .ifPresent(document -> document.markFailed(reason)));
-    }
-
-    private DocumentVectorGateway requireGateway() {
-        DocumentVectorGateway available = gateway.getIfAvailable();
-        if (available == null) {
-            throw new DocumentLifecycleException(RAG_UNAVAILABLE);
-        }
-        return available;
     }
 
     private DocumentLifecycleException downstreamFailure(RagServiceException exception) {

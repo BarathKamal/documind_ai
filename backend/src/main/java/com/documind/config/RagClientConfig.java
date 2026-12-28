@@ -19,6 +19,13 @@ public class RagClientConfig {
         return restClient(properties, properties.queryTimeout());
     }
 
+    // Indexing needs a separate read deadline because embedding can take longer than querying.
+    @Bean
+    @Qualifier("ragIngestionRestClient")
+    RestClient ragIngestionRestClient(RagServiceProperties properties) {
+        return restClient(properties, properties.ingestionTimeout());
+    }
+
     // Builds a short-timeout client for health probes.
     @Bean
     @Qualifier("ragHealthRestClient")

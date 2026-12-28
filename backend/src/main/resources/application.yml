@@ -29,6 +29,7 @@ documind:
     connect-timeout: ${DOCUMIND_RAG_CONNECT_TIMEOUT:5s}
     query-timeout: ${DOCUMIND_RAG_QUERY_TIMEOUT:30s}
     health-timeout: ${DOCUMIND_RAG_HEALTH_TIMEOUT:5s}
+    ingestion-timeout: ${DOCUMIND_RAG_INGESTION_TIMEOUT:180s}
   chat:
     rate-limit:
       max-requests: ${DOCUMIND_CHAT_RATE_LIMIT_MAX_REQUESTS:10}

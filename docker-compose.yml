@@ -32,6 +32,7 @@ services:
       DOCUMIND_RAG_BASE_URL: http://rag-service:8000
       DOCUMIND_RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:?Set RAG_SERVICE_TOKEN in .env}
       DOCUMIND_STORAGE_DIRECTORY: /app/data/documents
+      DOCUMIND_RAG_INGESTION_TIMEOUT: ${DOCUMIND_RAG_INGESTION_TIMEOUT:-180s}
     volumes:
       - document-files:/app/data/documents
     ports:

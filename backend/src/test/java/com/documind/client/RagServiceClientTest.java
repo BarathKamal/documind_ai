@@ -38,7 +38,7 @@ class RagServiceClientTest {
         server = MockRestServiceServer.bindTo(builder).build();
         client = new RagServiceClient(builder.build(), builder.build(), new RagServiceProperties(
                 "http://rag.test:8000", "internal-test-token", Duration.ofSeconds(1),
-                Duration.ofSeconds(30), Duration.ofSeconds(2)));
+                Duration.ofSeconds(30), Duration.ofSeconds(2), Duration.ofSeconds(180)));
     }
 
     // Sends the agreed trusted scope and maps grounded citation data from the RAG response.

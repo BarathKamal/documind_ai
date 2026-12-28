@@ -9,4 +9,4 @@ import java.time.Duration;
 
 @ConfigurationProperties(prefix = "documind.rag")
 public record RagServiceProperties(String baseUrl, String serviceToken, Duration connectTimeout,
-                                   Duration queryTimeout, Duration healthTimeout) { }
+                                   Duration queryTimeout, Duration healthTimeout, Duration ingestionTimeout) { }

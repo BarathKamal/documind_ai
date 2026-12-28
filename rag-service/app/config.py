@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     rag_service_token: SecretStr
     chroma_host: str = "localhost"
     chroma_port: int = 8000
+    openai_api_key: SecretStr | None = None
+    openai_model: str = "gpt-4.1-mini"
+    openai_timeout_seconds: float = 30.0
+    openai_max_retries: int = 1
 
 
 settings = Settings()

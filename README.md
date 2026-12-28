@@ -18,9 +18,11 @@ The monorepo is organized around `backend/`, `frontend/`, and `rag-service/`. Ea
 2. With Docker running, start the backend, MySQL, RAG service, and ChromaDB with `docker compose up --build -d`.
 3. Check startup with `docker compose ps` and view logs using `docker compose logs -f backend rag-service chroma`. The backend listens on `http://127.0.0.1:8080`; the RAG service listens on `http://127.0.0.1:8000` by default. Change `BACKEND_PORT` or `RAG_SERVICE_PORT` in `.env` to select different local ports. Registration and login are public; protected backend requests require a bearer token.
 
-### Run the frontend foundation
+### Run the React frontend
 
-From `frontend/`, run `npm install`, configure frontend variables in the root `.env` if needed, and start Vite with `npm run dev`. The development server proxies `/api` requests to `http://localhost:8080` by default. Use `npm test` and `npm run build` to verify frontend changes.
+Start the backend and RAG stack first. From `frontend/`, run `npm ci`, configure frontend variables in the root `.env` if needed, and start Vite with `npm run dev`. The development server proxies `/api` requests to `http://localhost:8080` by default.
+
+The `/login` and `/register` routes provide authentication and redirect to the protected `/documents` dashboard, where uploads, server-side pagination, indexing status and deletion are available. Use `npm test` and `npm run build` to verify frontend changes. The shared authentication context and API client are also available for the chat and history feature integration.
 
 ### RAG service
 

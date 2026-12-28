@@ -5,14 +5,18 @@ uses stable chunk IDs, prevents duplicate concurrent mutations and removes parti
 writes if indexing fails. No OpenAI embedding call is required.
 """
 
+from contextlib import ExitStack, contextmanager
 from math import isfinite
 from threading import RLock
+from uuid import uuid4
 
 import chromadb
 from chromadb.config import Settings as ChromaSettings
 
 from exceptions.document_exceptions import DependencyUnavailable
 from schemas.internal.document_chunk import DocumentChunk
+from schemas.internal.retrieval import RetrievalScope
+from exceptions.retrieval_exceptions import RetrievalUnavailable
 
 
 class ChromaVectorStore:
@@ -65,6 +69,47 @@ class ChromaVectorStore:
             raise ValueError("Document and user IDs must be positive signed BIGINTs.")
         return {"$and": [{"user_id": {"$eq": user_id}}, {"document_id": {"$eq": document_id}}]}
 
+    @staticmethod
+    def retrieval_filter(scope: RetrievalScope) -> dict:
+        """Always apply owner and effective document scope before matching."""
+        if not scope.document_ids:
+            raise ValueError("An empty authorized scope must never be queried.")
+        return {"$and": [{"user_id": {"$eq": scope.user_id}},
+                         {"document_id": {"$in": list(scope.document_ids)}}]}
+
+    @contextmanager
+    def read_scope(self, scope: RetrievalScope):
+        # Use the same striped locks as mutations; acquire in stable order.
+        slots = sorted({hash((scope.user_id, doc_id)) % len(self._locks)
+                        for doc_id in scope.document_ids})
+        with ExitStack() as stack:
+            for slot in slots:
+                stack.enter_context(self._locks[slot])
+            yield
+
+    def search(self, scope: RetrievalScope, vector: list[float], top_k: int) -> dict:
+        where = self.retrieval_filter(scope)
+        try:
+            return self._collection.query(query_embeddings=[vector], n_results=top_k, where=where,
+                                          include=["documents", "metadatas", "distances"])
+        except Exception as error:
+            raise RetrievalUnavailable() from error
+
+    def read_metadata(self, scope: RetrievalScope) -> dict:
+        where = self.retrieval_filter(scope)
+        try:
+            return self._collection.get(where=where, include=["metadatas"])
+        except Exception as error:
+            raise RetrievalUnavailable() from error
+
+    def read_chunks(self, scope: RetrievalScope, chunk_ids: tuple[str, ...]) -> dict:
+        where = self.retrieval_filter(scope)
+        try:
+            return self._collection.get(ids=list(chunk_ids), where=where,
+                                        include=["documents", "metadatas", "embeddings"])
+        except Exception as error:
+            raise RetrievalUnavailable() from error
+
     def replace(self, user_id: int, document_id: int, chunks: list[DocumentChunk], embeddings: list[list[float]]) -> None:
         """Replace one document's indexed chunks; clean partial writes on failure."""
         scope = self.scope_filter(user_id, document_id)
@@ -83,11 +128,13 @@ class ChromaVectorStore:
             try:
                 # Clear old chunks in this scope before writing the replacement in bounded batches.
                 self._collection.delete(where=scope)
+                # A new revision invalidates retrieval cache entries even when stable IDs are reused.
+                revision = uuid4().hex
                 for start in range(0, len(chunks), 200):
                     batch = chunks[start:start + 200]
                     self._collection.upsert(ids=[chunk.id for chunk in batch],
                                             documents=[chunk.text for chunk in batch],
-                                            metadatas=[chunk.metadata() for chunk in batch],
+                                            metadatas=[{**chunk.metadata(), "index_revision": revision} for chunk in batch],
                                             embeddings=embeddings[start:start + 200])
             except Exception as error:
                 # Attempt scoped cleanup even when indexing stops partway through a write.

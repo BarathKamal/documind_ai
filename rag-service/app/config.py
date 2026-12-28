@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4.1-mini"
     openai_timeout_seconds: float = 30.0
     openai_max_retries: int = 1
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_dimension: int = 384
+    chroma_collection: str = "documind_chunks_v1"
 
 
 settings = Settings()

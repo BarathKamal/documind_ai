@@ -1,5 +1,7 @@
 """Shared synthetic test fixtures for the RAG service; no actual user data is used."""
 
+import os
+
 import chromadb
 import pytest
 from chromadb.config import Settings as ChromaSettings
@@ -9,6 +11,8 @@ from tokenizers.pre_tokenizers import Whitespace
 from transformers import PreTrainedTokenizerFast
 
 from knowledge_base.vector_store import ChromaVectorStore
+
+os.environ.setdefault("DOCUMIND_RAG_SERVICE_TOKEN", "internal-test-token")
 
 class TestEmbeddings:
     """Provide a lightweight deterministic tokenizer and vectors for isolated tests."""

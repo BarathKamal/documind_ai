@@ -184,6 +184,19 @@ class DocumentLifecycleIT {
     }
 
     @Test
+    void unavailableIngestionProducesSafeFailedStatus() throws Exception {
+        long id = upload(owner);
+        when(gateway.ingest(anyLong(), anyLong(), anyString(), any(Resource.class)))
+                .thenThrow(new RagServiceException(RagServiceException.Failure.UNAVAILABLE));
+        queued.remove(0).run();
+        mvc.perform(get("/api/documents").header(HttpHeaders.AUTHORIZATION, token(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].status").value("FAILED"))
+                .andExpect(jsonPath("$.items[0].failureReason").value("The document indexing service is unavailable."));
+        assertThat(documents.findReadyDocumentIdsByUserId(owner.getId())).isEmpty();
+        assertThat(documents.findById(id)).isPresent();
+    }
+
+    @Test
     void deletionFailurePersistsPendingAndRetryRemovesStorageAndMetadata() throws Exception {
         long id = upload(owner);
         when(gateway.ingest(anyLong(), anyLong(), anyString(), any(Resource.class))).thenReturn(1);

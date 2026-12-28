@@ -26,7 +26,7 @@ public class RagServiceClient {
     private final RagServiceProperties properties;
 
     // Builds a client facade from the shared HTTP client and validated service settings.
-    public RagServiceClient(RestClient ragRestClient,
+    public RagServiceClient(@Qualifier("ragRestClient") RestClient ragRestClient,
                             @Qualifier("ragHealthRestClient") RestClient healthClient,
                             RagServiceProperties properties) {
         this.client = ragRestClient;

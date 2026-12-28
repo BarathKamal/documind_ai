@@ -11,9 +11,9 @@ class Citation(BaseModel):
 
     document_id: PositiveId = Field(serialization_alias="documentId")
     document: str
-    page: Annotated[int, Field(gt=0)] | None
+    page: Annotated[int, Field(gt=0)] | None = None
     chunk_id: str = Field(serialization_alias="chunkId")
-    score: Annotated[float, Field(ge=0, le=1)]
+    score: Annotated[float, Field(ge=0, le=1)] | None = None
 
     @classmethod
     def from_evidence(cls, chunk: RetrievedChunk) -> "Citation":

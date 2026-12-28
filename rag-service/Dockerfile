@@ -10,7 +10,22 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY agents ./agents
+COPY api ./api
 COPY exceptions ./exceptions
+COPY evaluation ./evaluation
+COPY guardrails ./guardrails
+COPY knowledge_base ./knowledge_base
+COPY memory ./memory
+COPY models ./models
+COPY observability ./observability
+COPY prompts ./prompts
+COPY routers ./routers
+COPY schemas ./schemas
+COPY services ./services
+COPY tools ./tools
+COPY utils ./utils
+COPY workflows ./workflows
 RUN useradd --create-home --uid 10001 appuser
 USER 10001:10001
 

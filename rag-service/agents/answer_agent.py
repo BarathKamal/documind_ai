@@ -8,12 +8,9 @@ from typing import Any
 from pydantic import ValidationError
 
 from exceptions.llm_exceptions import AnswerGenerationError
+from guardrails.output_guardrail import INVALID_OUTPUT_ANSWER, NO_CONTEXT_ANSWER, invalid_output, validate_answer_output
 from schemas.internal.answer import AnswerResult
-from schemas.internal.citation import Citation
 from schemas.internal.retrieval import RetrievedChunk
-
-NO_CONTEXT_ANSWER = "I could not find this in your documents."
-INVALID_OUTPUT_ANSWER = "I could not verify a safe answer from your documents."
 
 
 class AnswerAgent:
@@ -63,24 +60,9 @@ class AnswerAgent:
         return template
 
     def _validate_result(self, result: AnswerResult, evidence: Sequence[RetrievedChunk]) -> AnswerResult:
-        """Reject citations outside supplied evidence and inconsistent grounded outcomes."""
-        if result.blocked:
-            if result.sources or result.grounded:
-                return self._invalid_output()
-            return result
-        if not result.grounded:
-            if result.sources:
-                return self._invalid_output()
-            return result
-        allowed = {item.chunk_id: Citation.from_evidence(item) for item in evidence}
-        if not result.sources or any(source.chunk_id not in allowed for source in result.sources):
-            return self._invalid_output()
-        for source in result.sources:
-            if source != allowed[source.chunk_id]:
-                return self._invalid_output()
-        return result
+        """Apply output-state, disclosure and evidence citation guardrails."""
+        return validate_answer_output(result, evidence)
 
     def _invalid_output(self) -> AnswerResult:
         """Build the safe fallback used when the model output fails citation checks."""
-        return AnswerResult(answer=INVALID_OUTPUT_ANSWER, grounded=False, blocked=False,
-                            reason="output_validation_failed")
+        return invalid_output()

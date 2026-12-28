@@ -16,6 +16,9 @@ import pytest
 
 from exceptions.document_exceptions import DependencyUnavailable
 from knowledge_base.vector_store import ChromaVectorStore
+from knowledge_base.retriever import Retriever
+from knowledge_base.semantic_cache import SemanticCache
+from schemas.internal.retrieval import RetrievalScope
 from models.embeddings import SentenceTransformerEmbeddings
 from schemas.api.documents import DocumentScope
 from schemas.api.ingestion import IngestionMetadata
@@ -90,5 +93,16 @@ def test_real_minilm_and_http_chroma_ingestion(native_store):
     assert stored_vectors.shape == (result.chunkCount, 384)
     assert np.allclose(np.linalg.norm(stored_vectors, axis=1), 1.0, atol=1e-5)
     assert all(row["user_id"] == 101 and row["document_id"] == 25 for row in rows["metadatas"])
+    cache = SemanticCache(native_store._client, "documind_native_retrieval_cache",
+                          model.model_name, model.dimension)
+    retriever = Retriever(model, native_store, cache=cache)
+    scope = RetrievalScope(user_id=101, allowed_document_ids=(25,))
+    relevant = retriever.search("The policy requires manager approval.", scope)
+    assert relevant and all(item.document_id == 25 and item.user_id == 101 for item in relevant)
+    assert retriever.search("The policy requires manager approval.", scope)[0].chunk_id == relevant[0].chunk_id
+    assert cache._collection.count() > 0
+    assert not retriever.search("The policy requires manager approval.",
+                                RetrievalScope(user_id=102, allowed_document_ids=(25,)))
     DocumentService(native_store).delete(DocumentScope(userId=101, documentId=25))
     assert native_store._collection.count() == 0
+    assert not retriever.search("The policy requires manager approval.", scope)

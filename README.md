@@ -28,6 +28,10 @@ For production-style local serving, open `http://127.0.0.1:3000` after `docker c
 
 The frontend compiles Tailwind CSS with the Vite plugin and retains its shared CSS theme. The `/login` and `/register` routes provide authentication and redirect to the protected `/documents` dashboard, where uploads, server-side pagination, indexing status and deletion are available. Use `npm test` and `npm run build` to verify frontend changes. The shared authentication context and API client are also available for the chat and history feature integration.
 
+### Optional Langfuse tracing
+
+Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and the matching regional `LANGFUSE_BASE_URL` in the root `.env`, then restart the RAG service. With either key absent, Langfuse export is disabled. Traces show ingestion, vector deletion, retrieval, answer generation and grounding-check timings. The integration does not export raw questions, document text, prompts, answers, citation text or credentials. The existing `X-Request-ID` HTTP logging remains separate. Use a Langfuse project in the selected region and keep its secret key local.
+
 ### RAG service
 
 The Python 3.11 service installs the full pinned runtime from `rag-service/requirements-ingestion.txt`, including the CPU embedding model dependencies. Compose connects FastAPI to ChromaDB at `chroma:8000` and supplies the internal service token and OpenAI settings. ChromaDB data persists in `chroma-data`; the MiniLM model downloads on first use and is cached in `embedding-model-cache`.

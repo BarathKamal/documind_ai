@@ -9,6 +9,7 @@ from exceptions.llm_exceptions import AnswerGenerationError
 from guardrails.output_guardrail import INVALID_OUTPUT_ANSWER, NO_CONTEXT_ANSWER, invalid_output, validate_answer_output
 from guardrails.system_guardrail import guarded_messages
 from models.token_limit import fits_context
+from observability.langfuse_tracing import trace_step
 from schemas.internal.answer import AnswerResult
 from schemas.internal.grounding import GroundingVerdict
 from schemas.internal.retrieval import RetrievedChunk
@@ -46,7 +47,8 @@ class AnswerAgent:
                 return self._no_context()
             messages = self._build_prompt(prompt, question, selected, history)
         try:
-            raw_result = self._model.with_structured_output(AnswerResult).invoke(messages)
+            with trace_step("model.generate_answer"):
+                raw_result = self._model.with_structured_output(AnswerResult).invoke(messages)
             result = raw_result if isinstance(raw_result, AnswerResult) else AnswerResult.model_validate(raw_result)
         except (ValidationError, ValueError, TypeError):
             return invalid_output()
@@ -75,7 +77,8 @@ class AnswerAgent:
         if not fits_context(messages, self._model_name, self._input_token_limit):
             return False
         try:
-            raw = self._model.with_structured_output(GroundingVerdict).invoke(messages)
+            with trace_step("model.verify_grounding"):
+                raw = self._model.with_structured_output(GroundingVerdict).invoke(messages)
             verdict = raw if isinstance(raw, GroundingVerdict) else GroundingVerdict.model_validate(raw)
             return verdict.supported
         except (ValidationError, ValueError, TypeError):

@@ -15,12 +15,12 @@ The monorepo is organized around `backend/`, `frontend/`, and `rag-service/`. Ea
 ### Run the local stack
 
 1. Copy `.env.example` to `.env`. Set distinct local passwords for the application and MySQL root accounts, replace `RAG_SERVICE_TOKEN` with a long random value, and set `JWT_SECRET` to a randomly generated Base64-encoded key of at least 32 bytes. Generate a JWT key with `openssl rand -base64 32` or in PowerShell with `$key = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key); [Convert]::ToBase64String($key)`. Set your own OpenAI API key in `OPENAI_API_KEY` for question answering. Keep generated values local.
-2. With Docker running, start the backend, MySQL, RAG service, and ChromaDB with `docker compose up --build -d`.
-3. Check startup with `docker compose ps` and view logs using `docker compose logs -f backend rag-service chroma`. The backend listens on `http://127.0.0.1:8080`; the RAG service listens on `http://127.0.0.1:8000` by default. Change `BACKEND_PORT` or `RAG_SERVICE_PORT` in `.env` to select different local ports. Registration and login are public; protected backend requests require a bearer token.
+2. With Docker running, start the frontend, backend, MySQL, RAG service, and ChromaDB with `docker compose up --build -d`.
+3. Check startup with `docker compose ps` and view logs using `docker compose logs -f frontend backend rag-service chroma`. The frontend listens on `http://127.0.0.1:3000` and the backend on `http://127.0.0.1:8080`; the RAG service listens on `http://127.0.0.1:8000` by default. Change `FRONTEND_PORT`, `BACKEND_PORT`, or `RAG_SERVICE_PORT` in `.env` to select different local ports. Registration and login are public; protected backend requests require a bearer token.
 
 ### Run the React frontend
 
-Start the backend and RAG stack first. From `frontend/`, run `npm ci`, configure frontend variables in the root `.env` if needed, and start Vite with `npm run dev`. The development server proxies `/api` requests to `http://localhost:8080` by default.
+For production-style local serving, open `http://127.0.0.1:3000` after `docker compose up --build -d`; Nginx serves the React app and proxies `/api` to Spring Boot. For Vite development, start the backend and RAG stack first. From `frontend/`, run `npm ci`, configure frontend variables in the root `.env` if needed, and start Vite with `npm run dev`. The development server proxies `/api` requests to `http://localhost:8080` by default.
 
 The `/login` and `/register` routes provide authentication and redirect to the protected `/documents` dashboard, where uploads, server-side pagination, indexing status and deletion are available. Use `npm test` and `npm run build` to verify frontend changes. The shared authentication context and API client are also available for the chat and history feature integration.
 

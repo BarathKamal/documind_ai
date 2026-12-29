@@ -102,6 +102,24 @@ describe('Chat page', () => {
     await user.click(screen.getByRole('button', { name: 'Ask question' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Answer service unavailable.');
+    expect(screen.getByLabelText('Ask a question')).toHaveValue('Question?');
+    expect(screen.queryByText('Question?', { selector: '.chat-message--user p' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the question available for retry after a failed request', async () => {
+    /* Preserve the user's draft and avoid adding a failed request as a completed message. */
+    const user = userEvent.setup();
+    askQuestion.mockRejectedValueOnce({ response: { data: { code: 'RAG_UNAVAILABLE', message: 'Try again.' } } })
+      .mockResolvedValueOnce({ conversationId: 72, answer: 'Found it.', sources: [], grounded: true, blocked: false });
+    renderChat();
+    const input = await screen.findByLabelText('Ask a question');
+    await user.type(input, 'Question to retry');
+    await user.click(screen.getByRole('button', { name: 'Ask question' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again.');
+    expect(input).toHaveValue('Question to retry');
+    await user.click(screen.getByRole('button', { name: 'Ask question' }));
+    expect(await screen.findByText('Found it.')).toBeInTheDocument();
+    expect(askQuestion).toHaveBeenCalledTimes(2);
   });
 
   it('loads a saved conversation and restores its messages and citations', async () => {

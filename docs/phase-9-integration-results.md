@@ -16,11 +16,11 @@ The application stack exercised is React/Nginx → Spring Boot/MySQL → FastAPI
 | Docker HTTP document lifecycle and isolation | PASS |
 | Docker HTTP grounded answer, citation, history and deletion | PASS (synthetic model provider) |
 | Browser registration, refusal, history reopening, mobile chat layout and logout | PASS |
-| Live paid OpenAI request | Pending — requires a configured real OpenAI API key |
+| Live paid OpenAI grounded-answer acceptance | PASS (1 test, actual configured provider) |
 
 The integration test accesses the public APIs through the production Nginx proxy, checks direct SPA route fallback, and confirms successful registrations, duplicate-email rejection, invalid-password rejection, login, protected APIs, correct vector counts and 384-dimensional embeddings, PDF/DOCX/TXT ingestion, failed extraction, unsupported uploads, cross-user ownership enforcement, persisted conversation history and deletion.
 
-The grounded-answer test uses two owners' documents containing distinct leave allowances, verifies the answer contains the correct owner's allowance and a citation scoped to that document, continues the conversation, checks persisted messages, and verifies no evidence remains available to that owner after deletion. The provider fixture cannot replace live model quality evaluation.
+The grounded-answer test uses two owners' documents containing distinct leave allowances, verifies the answer contains the correct owner's allowance and a citation scoped to that document, continues the conversation, checks persisted messages, and verifies no evidence remains available to that owner after deletion. The same grounded-answer test also passed against the actual configured OpenAI provider in a separate disposable local stack (1 passed, 1 deselected; 22.24 seconds). Both owners used synthetic documents. The live request confirmed the expected answer, scoped citations, follow-up conversation persistence and no evidence after deletion. The API key remains only in the ignored local .env; no credentials or provider response details are committed.
 
 The browser smoke check exercised desktop and 390px responsive chat against the production image. It exposed an incorrect workspace breadcrumb on the chat route, corrected using the active route and a regression assertion. History pagination labels were also corrected to match the backend's ascending message order.
 

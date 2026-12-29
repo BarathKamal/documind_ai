@@ -4,6 +4,7 @@ import { askQuestion, getConversationHistory } from '../services/chatService.js'
 import { listDocuments } from '../services/documentService.js';
 import { describeApiError } from '../utils/apiError.js';
 import ConversationHistory from '../components/ConversationHistory.jsx';
+import ChatMessage from '../components/ChatMessage.jsx';
 
 const DOCUMENT_PAGE_SIZE = 100;
 
@@ -15,11 +16,6 @@ async function loadOwnedDocuments(signal) {
     pages.push(await listDocuments(page, DOCUMENT_PAGE_SIZE, signal));
   }
   return pages.flatMap((result) => result.items);
-}
-
-// Format a citation location without inventing a page when the API has none.
-function citationLocation(source) {
-  return source.page ? source.document + ', page ' + source.page : source.document;
 }
 
 // Adapt persisted history message content to the live chat display shape.
@@ -46,6 +42,7 @@ export default function Chat() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const messageListRef = useRef(null);
+  const questionInputRef = useRef(null);
   const historyRequestRef = useRef(null);
 
   useEffect(() => {
@@ -103,7 +100,6 @@ export default function Chat() {
     setError('');
     setSubmitting(true);
     setMessages((current) => [...current, { role: 'USER', content: value }]);
-    setQuestion('');
     try {
       const result = await askQuestion({
         question: value,
@@ -112,6 +108,7 @@ export default function Chat() {
       });
       setConversationId(result.conversationId);
       setMessages((current) => [...current, { role: 'ASSISTANT', ...result }]);
+      setQuestion('');
       try {
         const history = await getConversationHistory({ page: 0, size: 20 });
         setConversations(history.items);
@@ -119,6 +116,7 @@ export default function Chat() {
         // Keep the answer visible if refreshing the independent history list fails.
       }
     } catch (failure) {
+      setMessages((current) => current.slice(0, -1));
       setError(describeApiError(failure, 'Your question could not be answered. Please try again.').message);
     } finally {
       setSubmitting(false);
@@ -143,6 +141,7 @@ export default function Chat() {
         setMessages(mapHistoryMessages(result.items));
         setHistoryTotalPages(result.totalPages);
         setError('');
+        questionInputRef.current?.focus();
       }
     } catch (failure) {
       if (!controller.signal.aborted && historyRequestRef.current === controller) {
@@ -164,6 +163,7 @@ export default function Chat() {
     setHistoryError('');
     setHistoryTotalPages(0);
     setHistoryPage(0);
+    questionInputRef.current?.focus();
   }
 
   // Retry the current history-list or saved-conversation request after a failure.
@@ -216,26 +216,7 @@ export default function Chat() {
             <div className="chat-empty"><span className="chat-empty-mark" aria-hidden="true">?</span>
               <h2>Ask your first question</h2><p>Answers are based on the documents you have indexed.</p></div>
           )}
-          {messages.map((message, index) => message.role === 'USER' ? (
-            <article className="chat-message chat-message--user" key={'user-' + index}>
-              <span className="chat-message-label">You</span><p>{message.content}</p>
-            </article>
-          ) : (
-            <article className="chat-message chat-message--assistant" key={'assistant-' + index}>
-              <div className="answer-heading"><span className="chat-message-label">DocuMind</span>
-                {message.blocked ? <span className="answer-badge answer-badge--blocked">Request blocked</span>
-                  : message.grounded ? <span className="answer-badge">Grounded in your documents</span>
-                    : <span className="answer-badge answer-badge--muted">Not found in your documents</span>}</div>
-              <p className="answer-text">{message.answer ?? message.content}</p>
-              {message.sources?.length > 0 && <ul className="citation-list" aria-label="Sources">
-                {message.sources.map((source) => <li key={source.chunkId}>
-                  <span className="citation-marker" aria-hidden="true">↗</span>
-                  <span>{citationLocation(source)}</span>
-                  {source.score !== null && source.score !== undefined && <span className="citation-score">{Math.round(source.score * 100)}% match</span>}
-                </li>)}
-              </ul>}
-            </article>
-          ))}
+          {messages.map((message, index) => <ChatMessage key={message.id ?? message.messageId ?? index} message={message} />)}
           {submitting && <div className="chat-pending" role="status"><span className="loading-spinner" aria-hidden="true" />Searching your documents…</div>}
         </div>
         {conversationId !== null && historyTotalPages > 1 && <div className="history-pagination">
@@ -248,7 +229,7 @@ export default function Chat() {
         {error && <div className="notice notice--error chat-error" role="alert">{error}</div>}
         <form className="chat-composer" onSubmit={submitQuestion}>
           <label className="sr-only" htmlFor="chat-question">Ask a question</label>
-          <textarea id="chat-question" rows="2" maxLength={1000} placeholder="Ask a question about your documents…"
+          <textarea ref={questionInputRef} id="chat-question" rows="2" maxLength={1000} placeholder="Ask a question about your documents…"
             value={question} onChange={(event) => setQuestion(event.target.value)} disabled={submitting}
             onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form.requestSubmit(); } }} />
           <div className="chat-composer-footer"><span>{question.length}/1000</span>

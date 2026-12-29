@@ -58,8 +58,14 @@ jobs:
               environment:
                 HF_HUB_OFFLINE: "1"
                 TRANSFORMERS_OFFLINE: "1"
+                OPENAI_BASE_URL: http://openai-test-provider:8080/v1
               volumes:
                 - "${HF_HOME}:/home/appuser/.cache/huggingface:ro"
+            openai-test-provider:
+              image: python:3.11-slim
+              command: ["python", "/fixture.py"]
+              volumes:
+                - "./rag-service/tests/openai_test_server.py:/fixture.py:ro"
           YAML
           docker compose -f docker-compose.yml -f "$RUNNER_TEMP/rag-ci.override.yml" config --quiet
           docker compose -f docker-compose.yml -f "$RUNNER_TEMP/rag-ci.override.yml" up -d --build --wait --wait-timeout 240
@@ -76,14 +82,16 @@ jobs:
             if [ "$attempt" = 30 ]; then exit 1; fi
             sleep 2
           done
-      - name: Exercise Spring Boot to FastAPI and ChromaDB through actual HTTP
+      - name: Exercise Nginx, Spring Boot, FastAPI and ChromaDB through actual HTTP
         working-directory: rag-service
         env:
           DOCUMIND_RUN_SPRING_INTEGRATION: '1'
+          DOCUMIND_RUN_PROVIDER_INTEGRATION: '1'
           DOCUMIND_CHROMA_HOST: 127.0.0.1
           DOCUMIND_CHROMA_PORT: '8002'
           DOCUMIND_RAG_BASE_URL: http://127.0.0.1:8000
           DOCUMIND_TEST_BACKEND_URL: http://127.0.0.1:8080
+          DOCUMIND_TEST_FRONTEND_URL: http://127.0.0.1:3000
         run: python -m pytest -q tests/test_spring_fastapi_integration.py
       - name: Collect isolated service logs on failure
         if: failure()

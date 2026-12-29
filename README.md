@@ -22,7 +22,7 @@ The monorepo is organized around `backend/`, `frontend/`, and `rag-service/`. Ea
 
 For production-style local serving, open `http://127.0.0.1:3000` after `docker compose up --build -d`; Nginx serves the React app and proxies `/api` to Spring Boot. For Vite development, start the backend and RAG stack first. From `frontend/`, run `npm ci`, configure frontend variables in the root `.env` if needed, and start Vite with `npm run dev`. The development server proxies `/api` requests to `http://localhost:8080` by default.
 
-The `/login` and `/register` routes provide authentication and redirect to the protected `/documents` dashboard, where uploads, server-side pagination, indexing status and deletion are available. Use `npm test` and `npm run build` to verify frontend changes. The shared authentication context and API client are also available for the chat and history feature integration.
+The frontend compiles Tailwind CSS with the Vite plugin and retains its shared CSS theme. The `/login` and `/register` routes provide authentication and redirect to the protected `/documents` dashboard, where uploads, server-side pagination, indexing status and deletion are available. Use `npm test` and `npm run build` to verify frontend changes. The shared authentication context and API client are also available for the chat and history feature integration.
 
 ### RAG service
 

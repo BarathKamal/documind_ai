@@ -8,6 +8,10 @@ DocuMind is a team-built knowledge assistant. Users upload PDF, DOCX, or TXT doc
 - **Spring Boot** handles authentication, document ownership, and application data in MySQL. It calls FastAPI over an internal REST interface.
 - **FastAPI** extracts and indexes document text in ChromaDB. Its Retriever and Answer agents find user-scoped evidence and produce cited answers.
 
+## Live frontend
+
+[Open DocuMind on Render](https://documind-frontend-eawc.onrender.com) — the deployed React interface for registration, sign-in, document management, and document-grounded chat. Render builds the static site from `frontend/` on the GitHub `main` branch. The interface is available now; account and document features require a publicly accessible Spring Boot API. Configure `VITE_API_BASE_URL` for that API and allow the Render site origin in backend CORS before using those features online.
+
 ## Development
 
 The monorepo is organized around `backend/`, `frontend/`, and `rag-service/`. Each feature branch starts from `main` and returns through a reviewed pull request after checks pass.

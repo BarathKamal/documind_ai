@@ -9,3 +9,11 @@ export async function askQuestion({ question, documentId, conversationId }) {
   const { data } = await api.post('/api/chat', payload);
   return data;
 }
+
+// Load one page of owned conversations or messages in a selected conversation.
+export async function getConversationHistory({ conversationId, page = 0, size = 20, signal } = {}) {
+  const params = { page, size };
+  if (conversationId !== undefined && conversationId !== null) params.conversationId = conversationId;
+  const { data } = await api.get('/api/chat/history', { params, signal });
+  return data;
+}

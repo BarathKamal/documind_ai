@@ -147,14 +147,15 @@ describe('Chat page', () => {
     const user = userEvent.setup();
     getConversationHistory.mockImplementation(async ({ conversationId, page = 0 } = {}) => {
       if (!conversationId) return { items: [{ id: 70, title: 'Leave policy' }], totalPages: 1 };
-      return { items: [{ id: page + 1, role: 'USER', content: page === 0 ? 'Newest page item' : 'Older page item' }],
+      return { items: [{ id: page + 1, role: 'USER', content: page === 0 ? 'Oldest page item' : 'Newer page item' }],
         page, size: 20, totalElements: 21, totalPages: 2 };
     });
     renderChat();
     await user.click(await screen.findByRole('button', { name: /Leave policy/ }));
-    expect(await screen.findByText('Newest page item')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Older messages' }));
-    expect(await screen.findByText('Older page item')).toBeInTheDocument();
+    expect(await screen.findByText('Oldest page item')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Older messages' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Newer messages' }));
+    expect(await screen.findByText('Newer page item')).toBeInTheDocument();
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'New chat' }));
     expect(screen.getByText('Ask your first question')).toBeInTheDocument();

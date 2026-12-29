@@ -81,6 +81,9 @@ describe('authentication and shared layout', () => {
     expect(await screen.findByText('No documents yet')).toBeInTheDocument();
     expect(screen.getByText('asha@example.test')).toBeInTheDocument();
     expect(readSession().user.id).toBe(41);
+    await user.click(screen.getByRole('link', { name: 'Chat' }));
+    expect(await screen.findByRole('heading', { name: 'Chat with your documents' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('Chat')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(readSession()).toBeNull();

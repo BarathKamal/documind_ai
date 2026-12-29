@@ -25,7 +25,7 @@ function mapHistoryMessages(items) {
     : message);
 }
 
-// Render the first question and answer experience without mixing history navigation into this task.
+// Render the scoped chat experience and saved conversation history.
 export default function Chat() {
   const [documents, setDocuments] = useState([]);
   const [documentsLoading, setDocumentsLoading] = useState(true);
@@ -221,10 +221,10 @@ export default function Chat() {
         </div>
         {conversationId !== null && historyTotalPages > 1 && <div className="history-pagination">
           <button type="button" className="button button--outline" disabled={historyPage === 0 || historyLoading}
-            onClick={() => openConversation(conversationId, historyPage - 1)}>Newer messages</button>
+            onClick={() => openConversation(conversationId, historyPage - 1)}>Older messages</button>
           <span>Page {historyPage + 1} of {historyTotalPages}</span>
           <button type="button" className="button button--outline" disabled={historyPage + 1 >= historyTotalPages || historyLoading}
-            onClick={() => openConversation(conversationId, historyPage + 1)}>Older messages</button>
+            onClick={() => openConversation(conversationId, historyPage + 1)}>Newer messages</button>
         </div>}
         {error && <div className="notice notice--error chat-error" role="alert">{error}</div>}
         <form className="chat-composer" onSubmit={submitQuestion}>

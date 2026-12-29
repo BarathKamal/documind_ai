@@ -15,7 +15,7 @@ export default function ChatMessage({ message }) {
 
   return (
     <article className="chat-message chat-message--assistant">
-      <div className="answer-heading"><span className="chat-message-label">DocuMind</span>
+      <div className="answer-heading flex flex-wrap items-center justify-between gap-[10px]"><span className="chat-message-label">DocuMind</span>
         {message.blocked ? <span className="answer-badge answer-badge--blocked">Request blocked</span>
           : message.grounded ? <span className="answer-badge">Grounded in your documents</span>
             : <span className="answer-badge answer-badge--muted">Not found in your documents</span>}</div>

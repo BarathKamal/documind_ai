@@ -10,3 +10,4 @@ __pycache__/
 /backend/data/
 frontend/node_modules/
 frontend/dist/
+documind-backend-key.pem

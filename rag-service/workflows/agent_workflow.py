@@ -12,6 +12,7 @@ from guardrails.input_guardrail import is_prompt_injection, validate_question
 from guardrails.output_guardrail import NO_CONTEXT_ANSWER, BLOCKED_ANSWER
 from memory.context_manager import ContextManager
 from models.token_limit import query_deadline, remaining_seconds
+from observability.langfuse_tracing import trace_step
 from schemas.internal.answer import AnswerResult
 from schemas.internal.retrieval import RetrievalResult, RetrievalScope
 from workflows.routing import route_retrieval
@@ -34,7 +35,7 @@ class AgentWorkflow:
     def invoke(self, question: str, scope: RetrievalScope,
                chat_history: Sequence[ChatHistoryMessage | Mapping[str, str]] = ()) -> AnswerResult:
         question = validate_question(question)
-        with query_deadline(self._timeout_seconds):
+        with trace_step("query.workflow"), query_deadline(self._timeout_seconds):
             bounded_history = self._context_manager.prepare(chat_history)
             # Never send an obvious injection or empty trusted scope to any provider.
             if is_prompt_injection(question):
@@ -42,19 +43,24 @@ class AgentWorkflow:
             elif not scope.document_ids:
                 retrieval = RetrievalResult(status="insufficient_context", reason="no_relevant_context")
             elif self._rewriter is None:
-                retrieval = self._retriever.retrieve(question, scope)
+                with trace_step("query.retrieve"):
+                    retrieval = self._retriever.retrieve(question, scope)
             else:
-                rewritten = self._rewriter.rewrite(question, bounded_history) if bounded_history else None
+                with trace_step("query.rewrite"):
+                    rewritten = self._rewriter.rewrite(question, bounded_history) if bounded_history else None
                 def retry():
                     remaining_seconds(self._timeout_seconds)
-                    return self._rewriter.rewrite(question, bounded_history,
-                                                   previous_query=rewritten or question,
-                                                   documents=self._retriever.list_documents(scope))
-                retrieval = self._retriever.retrieve(question, scope, rewritten_query=rewritten, retry_query=retry)
+                    with trace_step("query.retry_rewrite"):
+                        return self._rewriter.rewrite(question, bounded_history,
+                                                       previous_query=rewritten or question,
+                                                       documents=self._retriever.list_documents(scope))
+                with trace_step("query.retrieve"):
+                    retrieval = self._retriever.retrieve(question, scope, rewritten_query=rewritten, retry_query=retry)
             state: AgentState = {"question": question, "scope": scope, "chat_history": bounded_history,
                                  "retrieval_result": retrieval, "answer_result": None}
             remaining_seconds(self._timeout_seconds)
-            result = self._answer_branch.invoke(state)
+            with trace_step("query.answer_or_fallback"):
+                result = self._answer_branch.invoke(state)
             remaining_seconds(self._timeout_seconds)
             return result
 

@@ -36,14 +36,14 @@ services:
     volumes:
       - document-files:/app/data/documents
     ports:
-      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+      - "${BACKEND_PORT:-8080}:8080"
 
   frontend:
     build: ./frontend
     depends_on:
       - backend
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+      - "${FRONTEND_PORT:-3000}:80"
 
   chroma:
     image: chromadb/chroma:1.0.20
@@ -83,7 +83,7 @@ services:
     volumes:
       - embedding-model-cache:/home/appuser/.cache/huggingface
     ports:
-      - "127.0.0.1:${RAG_SERVICE_PORT:-8000}:8000"
+      - "${RAG_SERVICE_PORT:-8000}:8000"
 
 volumes:
   mysql-data:

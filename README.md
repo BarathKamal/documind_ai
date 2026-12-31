@@ -111,7 +111,7 @@ The first RAG startup may download the local MiniLM embedding model. Flyway appl
 | --- | --- | --- |
 | Spring Boot | `mvn -B -ntp -f backend/pom.xml verify` | Backend unit and integration checks |
 | React | `npm test` and `npm run build` from `frontend/` | UI tests and production build |
-| FastAPI | `python -m pytest -q` from `rag-service/` after installing `requirements-ingestion-dev.txt` | Ingestion, retrieval, agents, APIs, and guardrails |
+| FastAPI | `python -m pytest -q` from `rag-service/` after installing `requirements.txt` | Ingestion, retrieval, agents, APIs, and guardrails |
 
 The RAG CI workflow also checks the Docker integration path across Spring Boot, FastAPI, MySQL, and ChromaDB. Set `DOCUMIND_RUN_NATIVE_TESTS=1` for optional real embedding and ChromaDB tests. Provider tests use synthetic responses and do not consume OpenAI credits.
 
